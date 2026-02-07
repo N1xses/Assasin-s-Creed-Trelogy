@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>ASSASSIN'S CREED ARCHIVE</title>
+    <style>
+        :root { --bg: #05070a; --card: #11141d; --blue: #00f2ff; --gold: #ffcc00; --text: #fff; }
+        .light-theme { --bg: #f4f6f8; --card: #ffffff; --blue: #0066cc; --gold: #b8860b; --text: #1a1a1a; }
+
+        body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; margin: 0; transition: 0.3s; }
+
+        .navbar {
+            position: fixed; top: 0; width: 100%; background: #000;
+            padding: 10px 20px; display: flex; align-items: center; z-index: 1000;
+            border-bottom: 2px solid var(--blue); box-sizing: border-box;
+        }
+
+        /* Меню */
+        .dropdown { position: relative; }
+        .dropbtn {
+            background: transparent; color: var(--blue); border: 1px solid var(--blue);
+            padding: 5px 15px; cursor: pointer; font-weight: bold; font-size: 12px; text-transform: uppercase;
+        }
+        .drop-content {
+            display: none; position: absolute; background: #000;
+            border: 1px solid var(--blue); min-width: 170px; top: 100%; left: 0;
+        }
+        .dropdown.active .drop-content { display: block; }
+        .drop-content button {
+            color: #fff; padding: 12px; display: block; width: 100%; border: none;
+            background: none; text-align: left; cursor: pointer; font-size: 12px;
+        }
+        .drop-content button:hover { background: var(--blue); color: #000; }
+
+        /* Ползунок темы */
+        .theme-box { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+        .switch { position: relative; width: 40px; height: 20px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background: #333; transition: .4s; border-radius: 20px; border: 1px solid var(--blue);
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 14px; width: 14px; left: 2px; bottom: 2px;
+            background: var(--blue); transition: .4s; border-radius: 50%;
+        }
+        input:checked + .slider { background: var(--blue); }
+        input:checked + .slider:before { transform: translateX(20px); background: #fff; }
+
+        /* Сетка */
+        .container { padding: 80px 20px 20px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+
+        .card {
+            background: var(--card); border-radius: 8px; padding: 25px; height: 360px;
+            position: relative; transition: 0.3s; overflow: hidden; display: flex; flex-direction: column;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+        .card.game { border: 2px solid var(--blue); }
+        .card.hero { border: 2px solid var(--gold); }
+
+        .badge {
+            font-size: 10px; padding: 2px 8px; border-radius: 3px; font-weight: bold;
+            width: fit-content; margin-bottom: 15px; text-transform: uppercase; border: 1px solid;
+        }
+        .game .badge { color: var(--blue); border-color: var(--blue); }
+        .hero .badge { color: var(--gold); border-color: var(--gold); }
+
+        h2 { font-size: 20px; margin: 0 0 10px; }
+
+        /* БИОГРАФИЯ */
+        .info-default { font-size: 12px; color: #888; transition: 0.3s; }
+        .info-bio {
+            position: absolute; bottom: -100%; left: 25px; right: 25px;
+            font-size: 14px; color: #eee; transition: 0.5s ease; opacity: 0;
+            background: rgba(0,0,0,0.9); padding: 15px; border-radius: 5px;
+            line-height: 1.5; border-left: 3px solid var(--blue);
+        }
+        .hero .info-bio { border-left-color: var(--gold); }
+
+        .card:hover .info-default { opacity: 0; }
+        .card:hover .info-bio { bottom: 25px; opacity: 1; }
+
+        /* КВИЗ */
+        #quiz-area {
+            display: none; max-width: 600px; margin: 40px auto; padding: 30px;
+            background: var(--card); border: 2px solid var(--blue); text-align: center; border-radius: 10px;
+        }
+        .q-btn {
+            background: transparent; color: var(--blue); border: 1px solid var(--blue);
+            padding: 12px; margin: 8px 0; cursor: pointer; font-weight: bold;
+            width: 100%; border-radius: 4px; transition: 0.3s;
+        }
+        .q-btn:hover { background: var(--blue); color: #000; }
+    </style>
+</head>
+<body id="app">
+
+    <nav class="navbar">
+        <div class="dropdown" id="navDrop">
+            <button class="dropbtn" onclick="toggleMenu()">ОТКРЫТЬ АРХИВ ▾</button>
+            <div class="drop-content">
+                <button onclick="setView('all')">Все записи</button>
+                <button onclick="setView('game')">Только Игры</button>
+                <button onclick="setView('hero')">Только Персонажи</button>
+                <button onclick="startQuiz()">Квиз (5 вопросов)</button>
+            </div>
+        </div>
+        <div style="margin-left: 20px; font-weight: 900; color: #fff; font-size: 18px;">
+            AC <span style="color: var(--blue)">TRILOGY</span>
+        </div>
+
+        <div class="theme-box">
+            <span style="font-size: 11px; font-weight: bold;">THEME</span>
+            <label class="switch">
+                <input type="checkbox" onchange="document.getElementById('app').classList.toggle('light-theme')">
+                <span class="slider"></span>
+            </label>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="grid" id="mainGrid">
+            {% for post in posts %}
+            {% set parts = post.text.split('|') %}
+            <div class="card {{ post.type }}" data-type="{{ post.type }}">
+                <div class="badge">{{ 'ИГРА' if post.type == 'game' else 'ГЕРОЙ' }}</div>
+                <h2>{{ parts[0] }}</h2>
+                <p class="info-default">{{ parts[1] }}</p>
+                <p class="info-bio">{{ parts[2] }}</p>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div id="quiz-area">
+            <div id="quiz-gameplay">
+                <h2 id="q-title" style="color: var(--blue);">Вопрос 1</h2>
+                <p id="q-text" style="margin-bottom: 25px; font-size: 18px;"></p>
+                <div id="q-options"></div>
+            </div>
+            <div id="quiz-result" style="display: none;">
+                <h2 style="color: var(--gold);">РЕЗУЛЬТАТ</h2>
+                <p id="q-score" style="font-size: 24px; font-weight: bold;"></p>
+                <button class="q-btn" style="width: auto; padding: 10px 40px;" onclick="setView('all')">ВЕРНУТЬСЯ</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleMenu() { document.getElementById('navDrop').classList.toggle('active'); }
+
+        function setView(t) {
+            document.getElementById('navDrop').classList.remove('active');
+            document.getElementById('quiz-area').style.display = 'none';
+            document.getElementById('mainGrid').style.display = 'grid';
+            document.querySelectorAll('.card').forEach(c => {
+                c.style.display = (t === 'all' || c.dataset.type === t) ? 'flex' : 'none';
+            });
+        }
+
+        const questions = [
+            { q: "В каком городе происходит действие AC: Brotherhood?", a: ["Флоренция", "Рим", "Венеция"], c: 1 },
+            { q: "Кто главный герой игры AC: Origins?", a: ["Альтаир", "Байек", "Эцио"], c: 1 },
+            { q: "Как называется корабль Эдварда Кенуэя?", a: ["Аквила", "Галка", "Морриган"], c: 1 },
+            { q: "Кто из этих героев перешел на сторону тамплиеров?", a: ["Шей Кормак", "Коннор", "Арно"], c: 0 },
+            { q: "В какой стране разворачиваются события AC: Unity?", a: ["Англия", "Италия", "Франция"], c: 2 }
+        ];
+
+        let cur = 0, score = 0;
+
+        function startQuiz() {
+            document.getElementById('navDrop').classList.remove('active');
+            document.getElementById('mainGrid').style.display = 'none';
+            document.getElementById('quiz-area').style.display = 'block';
+            document.getElementById('quiz-gameplay').style.display = 'block';
+            document.getElementById('quiz-result').style.display = 'none';
+            cur = 0; score = 0;
+            nextQ();
+        }
+
+        function nextQ() {
+            if(cur >= questions.length) {
+                document.getElementById('quiz-gameplay').style.display = 'none';
+                document.getElementById('quiz-result').style.display = 'block';
+                document.getElementById('q-score').innerText = `Счет: ${score} / 5`;
+                return;
+            }
+            const q = questions[cur];
+            document.getElementById('q-title').innerText = `ВОПРОС ${cur + 1}`;
+            document.getElementById('q-text').innerText = q.q;
+            let h = "";
+            q.a.forEach((o, i) => h += `<button class="q-btn" onclick="check(${i})">${o}</button>`);
+            document.getElementById('q-options').innerHTML = h;
+        }
+
+        function check(i) {
+            if(i === questions[cur].c) score++;
+            cur++; nextQ();
+        }
+    </script>
+</body>
+</html>
